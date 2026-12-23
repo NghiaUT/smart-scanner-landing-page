@@ -1,131 +1,136 @@
-"use client";
+import React from "react";
 
-import React, { useEffect, useRef } from "react";
-
-const PROBLEM_CARDS = [
+const PROBLEMS = [
   {
-    title: "Mixed With Personal Photos",
+    title: "Buried in personal photos",
     description:
-      "Class notes sit next to everyday photos, turning revision into endless scrolling.",
-    svg: "/assets/b9715.svg",
-    imgClass: "h-[146px] w-[200px]",
+      "Lecture boards sit beside weekend snapshots and screenshots, turning quick revision into endless scrolling.",
+    icon: (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        width={18}
+        height={18}
+        fill="none"
+      >
+        <rect
+          x="2.5"
+          y="3.5"
+          width="11"
+          height="11"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M6.5 16.5H17.5V6.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+      </svg>
+    ),
   },
   {
-    title: "Forgotten Subject & Date",
+    title: "No subject or lecture context",
     description:
-      "Weeks later, it is hard to recall which course or lecture a photo came from.",
-    svg: "/assets/4268c.svg",
-    imgClass: "h-[133px] w-[200px]",
+      "Three weeks before finals, a raw timestamp does not tell you which course or chapter a whiteboard belonged to.",
+    icon: (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        width={18}
+        height={18}
+        fill="none"
+      >
+        <path
+          d="M2.5 5.5H8L9.5 7.5H17.5V15.5H2.5V5.5Z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path d="M10 10V13" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    ),
   },
   {
-    title: "Unsearchable Image Text",
+    title: "Text trapped inside plain images",
     description:
-      "You remember a concept on a slide, but cannot search inside plain image files.",
-    svg: "/assets/1e92e.svg",
-    imgClass: "h-[157px] w-[146px]",
+      "You remember a formula or keyword from class, but default photo galleries cannot search inside handwritten boards.",
+    icon: (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        width={18}
+        height={18}
+        fill="none"
+      >
+        <circle
+          cx="9"
+          cy="9"
+          r="5.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path d="M13 13L17 17" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    ),
   },
   {
-    title: "Glare & Cluttered Shots",
+    title: "Glare and awkward classroom angles",
     description:
-      "Angled classroom photos and glare make quick exam review slow on mobile.",
-    svg: "/assets/b9c36.svg",
-    imgClass: "h-[151px] w-[185px]",
+      "Off-center seats and projector glare leave borders and clutter around the actual equations you need to read.",
+    icon: (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        width={18}
+        height={18}
+        fill="none"
+      >
+        <path
+          d="M3 7V3H7M13 3H17V7M17 13V17H13M7 17H3V13"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <path d="M6.5 13.5L13.5 6.5" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    ),
   },
 ];
 
 export function ProblemSection() {
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
-
-  useEffect(() => {
-    const supportsViewTimeline =
-      typeof CSS !== "undefined" &&
-      CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
-    const noReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-
-    if (supportsViewTimeline || !noReducedMotion) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const el = entry.target as HTMLElement;
-          const r = entry.intersectionRatio;
-          const eased = r * r * (3 - 2 * r);
-          const scale = 1.26 - eased * 0.26;
-          const opacity = 0.25 + eased * 0.75;
-          const blur = (1 - eased) * 6;
-          const isExitingTop = entry.boundingClientRect.top < 0;
-          const dir = isExitingTop ? 1 : -1;
-          const tx = dir * (1 - eased) * 24;
-          const ty = -dir * (1 - eased) * 28;
-          el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-          el.style.opacity = opacity.toFixed(3);
-          el.style.filter = `blur(${blur.toFixed(2)}px)`;
-        }
-      },
-      {
-        threshold: Array.from({ length: 41 }, (_, i) => i / 40),
-      }
-    );
-
-    cardRefs.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section
       id="problem"
-      className="w-full overflow-x-clip bg-gradient-to-b from-white via-[#f5f8ff] via-15% to-white px-4 py-14 md:px-10 lg:px-[120px] lg:py-[96px]"
+      tabIndex={-1}
+      className="w-full border-t border-[var(--border-hairline)] bg-[var(--surface-page)] py-16 outline-none lg:py-24"
     >
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-10">
-        <div className="flex flex-col items-start gap-3 lg:items-center lg:text-center">
-          <div className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.12em] text-[#1d4ed8] uppercase">
-            <span className="h-[2px] w-4 bg-[#1d4ed8]" />
-            <span>The Problem</span>
-          </div>
-          <h2 className="text-[28px] font-bold leading-[36px] text-[#0f172a] lg:text-[36px] lg:leading-[44px]">
-            Why lecture photos get lost in your gallery
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-12 px-4 md:px-8 lg:px-12">
+        <div className="flex max-w-[40rem] flex-col gap-3">
+          <h2 className="text-[28px] font-medium leading-[34px] tracking-[-0.015em] text-[var(--ink-primary)] lg:text-[32px] lg:leading-[38px]">
+            Why lecture photos disappear inside your gallery
           </h2>
-          <p className="text-[15px] font-normal leading-[22px] text-[#475569] lg:text-[16px] lg:leading-[24px]">
-            Students photograph boards and slides every week, but default photo
-            galleries are not built for studying.
+          <p className="text-[16px] font-normal leading-[24px] text-[var(--ink-secondary)]">
+            Students photograph boards and slides every week, yet default photo
+            apps treat study notes the same as everyday snapshots.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-          {PROBLEM_CARDS.map((card, idx) => (
-            <article
-              key={card.title}
-              ref={(el) => {
-                cardRefs.current[idx] = el;
-              }}
-              className="problem-scroll-card flex flex-col gap-3 rounded-2xl border border-[#dce6f7] bg-white px-4 py-4 shadow-[0px_8px_24px_0px_rgba(15,23,42,0.05)] sm:gap-4 sm:px-5 sm:py-6"
+        {/* Architectural hairline ledger — zero rounded card boxes or cartoon illustrations */}
+        <div className="grid grid-cols-1 border-t border-l border-[var(--border-hairline)] bg-[var(--surface-card)] sm:grid-cols-2">
+          {PROBLEMS.map((item) => (
+            <div
+              key={item.title}
+              className="flex flex-col gap-3 border-r border-b border-[var(--border-hairline)] p-6 lg:p-8"
             >
-              <div
-                className="flex h-[116px] w-full items-center justify-center overflow-hidden rounded-xl sm:h-[150px] lg:h-[176px]"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(144.08deg, rgb(240, 245, 255) 0%, rgb(227, 237, 255) 100%)",
-                }}
-              >
-                <img
-                  alt={card.title}
-                  src={card.svg}
-                  loading="lazy"
-                  className={`scale-[0.78] object-contain sm:scale-100 ${card.imgClass}`}
-                />
+              <div className="flex size-8 items-center justify-start text-[var(--ink-muted)]">
+                {item.icon}
               </div>
-              <h3 className="text-[16px] font-bold leading-[22px] text-[#0f172a] sm:text-[18px] sm:leading-[26px]">
-                {card.title}
+              <h3 className="text-[18px] font-medium leading-6 text-[var(--ink-primary)]">
+                {item.title}
               </h3>
-              <p className="text-[13px] font-normal leading-[20px] text-[#475569] sm:text-[14px] sm:leading-[22px]">
-                {card.description}
+              <p className="text-[14px] font-normal leading-[22px] text-[var(--ink-secondary)]">
+                {item.description}
               </p>
-            </article>
+            </div>
           ))}
         </div>
       </div>
