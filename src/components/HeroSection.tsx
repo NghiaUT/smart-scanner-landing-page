@@ -1,416 +1,151 @@
-"use client";
-
-import React, { useEffect, useId, useRef, useState } from "react";
+import React from "react";
 import { FIGMA_PROTOTYPE_URL } from "@/lib/links";
-import { PhoneFrame, ViewfinderBrackets } from "./ViewfinderFrame";
-
-interface LensSample {
-  id: string;
-  query: string;
-  screenName: string;
-  subject: string;
-  date: string;
-  ocrStatus: string;
-  image: string;
-  alt: string;
-  tokens: string[];
-  highlightedToken: string;
-  copyText: string;
-  note: string;
-}
-
-const LENS_SAMPLES: LensSample[] = [
-  {
-    id: "nand",
-    query: "NAND",
-    screenName: "Document preview",
-    subject: "Digital Electronics",
-    date: "11 Nov 2026",
-    ocrStatus: "OCR completed",
-    image: "/assets/screens/document-preview.png",
-    alt: "Document Preview screen showing a TTL NAND gate whiteboard photo, Zoom and Edit details buttons, and recognized OCR text ready to copy",
-    tokens: ["NAND", "VIN1", "VIN2", "pull-up", "+5V"],
-    highlightedToken: "NAND",
-    copyText: "NAND · VIN1 · VIN2 · pull-up · +5V",
-    note: "Recognized terms stay attached to the original board photo for one-tap copy.",
-  },
-  {
-    id: "dndc",
-    query: "dn/dc",
-    screenName: "Global search",
-    subject: "Optics",
-    date: "12 Nov 2026",
-    ocrStatus: "5 indexed boards",
-    image: "/assets/screens/global-search.png",
-    alt: "Global Search screen matching document titles and recognized whiteboard text with Subject and Date taken filters",
-    tokens: ["Refractive Index Notes", "dn/dc", "0.16"],
-    highlightedToken: "dn/dc",
-    copyText: "Refractive Index Notes — dn/dc · 0.16",
-    note: "Search matches handwritten formulas and titles together, narrowed by subject or date.",
-  },
-  {
-    id: "library",
-    query: "12 Nov 2026",
-    screenName: "Home library",
-    subject: "All subjects",
-    date: "12 Nov 2026",
-    ocrStatus: "7 boards on device",
-    image: "/assets/screens/home-library.png",
-    alt: "Home Library screen showing lecture boards grouped by capture date with inline search, date filter, and OCR status labels",
-    tokens: [
-      "Natural Number Pairs",
-      "Plant Stem Anatomy",
-      "Refractive Index Notes",
-      "Differential Equation Notes",
-    ],
-    highlightedToken: "Refractive Index Notes",
-    copyText: "12 Nov 2026 — 7 lecture boards indexed on device",
-    note: "Every lecture shot stays grouped by class date, separate from personal camera roll photos.",
-  },
-];
 
 export function HeroSection() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [inputMode, setInputMode] = useState<"pointer" | "keyboard">("pointer");
-  const [scanTick, setScanTick] = useState(0);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const baseId = useId();
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const copyTimerRef = useRef<number | null>(null);
-
-  // Sync tab selection when native browser Find-in-Page reveals a hidden="until-found" panel
-  useEffect(() => {
-    const cleanups: (() => void)[] = [];
-    panelRefs.current.forEach((panel, idx) => {
-      if (!panel) return;
-      const onBeforeMatch = () => {
-        setInputMode("keyboard");
-        setActiveIndex(idx);
-      };
-      panel.addEventListener("beforematch", onBeforeMatch);
-      cleanups.push(() =>
-        panel.removeEventListener("beforematch", onBeforeMatch)
-      );
-    });
-    return () => cleanups.forEach((fn) => fn());
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
-
-  const handleSelectPointer = (idx: number) => {
-    if (idx === activeIndex) return;
-    setInputMode("pointer");
-    setActiveIndex(idx);
-    setScanTick((n) => n + 1);
-  };
-
-  const handleTabKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    idx: number
-  ) => {
-    let next = idx;
-    if (e.key === "ArrowRight") next = (idx + 1) % LENS_SAMPLES.length;
-    else if (e.key === "ArrowLeft")
-      next = (idx - 1 + LENS_SAMPLES.length) % LENS_SAMPLES.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = LENS_SAMPLES.length - 1;
-    else return;
-
-    e.preventDefault();
-    setInputMode("keyboard");
-    setActiveIndex(next);
-    tabRefs.current[next]?.focus();
-  };
-
-  const handleCopy = (sample: LensSample) => {
-    setCopiedId(sample.id);
-    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedId((curr) => (curr === sample.id ? null : curr));
-    }, 1800);
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(sample.copyText).catch(() => {});
-    }
-  };
-
   return (
-    <section className="w-full bg-[var(--surface-card)] pt-10 pb-16 md:pt-16 md:pb-20 lg:pt-20 lg:pb-24">
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-12 px-4 md:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12">
-        {/* Left: Core Proposition */}
-        <div className="flex flex-col items-start gap-6 lg:col-span-5">
-          <h1 className="text-balance text-[36px] font-medium leading-[42px] tracking-[-0.025em] text-[var(--ink-primary)] sm:text-[44px] sm:leading-[50px] lg:text-[56px] lg:leading-[62px]">
-            Find any lecture board by what&apos;s written on it
+    <section className="w-full bg-gradient-to-b from-[#f5f8ff] via-white via-65% to-white px-4 py-8 md:px-10 lg:px-[120px] lg:py-[72px]">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-8 lg:flex-row lg:gap-12">
+        {/* Hero Copy */}
+        <div className="flex w-full flex-col items-start gap-5 lg:w-[520px] lg:shrink-0 lg:gap-6">
+          <div className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.12em] text-[#1d4ed8] uppercase">
+            <span className="h-[2px] w-4 bg-[#1d4ed8]" />
+            <span>Mobile OCR Scanner</span>
+          </div>
+
+          <h1 className="text-[36px] font-bold leading-[42px] text-[#0f172a] lg:text-[52px] lg:leading-[60px]">
+            Lecture photos.
+            <br />
+            Within reach.
           </h1>
 
-          <p className="max-w-[34rem] text-[16px] font-normal leading-[26px] text-[var(--ink-secondary)] lg:text-[18px] lg:leading-[28px]">
-            Capture classroom boards or batch-import gallery photos, file them
-            by subject while OCR runs in the background, and retrieve any page
-            by title, recognized text, or date.
+          <p className="text-[16px] font-normal leading-[24px] text-[#475569] lg:text-[18px] lg:leading-[28px]">
+            Capture classroom boards or batch-import gallery photos, organize
+            notes by subject while OCR runs in the background, and find any page
+            instantly by title, recognized text, or date.
           </p>
 
-          <div className="flex w-full flex-col gap-3 pt-2 sm:w-auto sm:flex-row">
+          {/* Core Flow Strip */}
+          <div className="flex flex-wrap items-center gap-3 lg:gap-4">
+            <div className="flex items-center gap-2">
+              <img
+                alt=""
+                src="/assets/450d9.svg"
+                className="size-5 shrink-0"
+                width={20}
+                height={20}
+              />
+              <span className="text-[14px] font-semibold leading-[20px] text-[#14171c]">
+                Capture &amp; Batch Import
+              </span>
+            </div>
+            <img
+              alt=""
+              src="/assets/18d6b.svg"
+              className="size-4 shrink-0"
+              width={16}
+              height={16}
+            />
+            <div className="flex items-center gap-2">
+              <img
+                alt=""
+                src="/assets/43a96.svg"
+                className="size-5 shrink-0"
+                width={20}
+                height={20}
+              />
+              <span className="text-[14px] font-semibold leading-[20px] text-[#14171c]">
+                Parallel OCR
+              </span>
+            </div>
+            <img
+              alt=""
+              src="/assets/18d6b.svg"
+              className="size-4 shrink-0"
+              width={16}
+              height={16}
+            />
+            <div className="flex items-center gap-2">
+              <img
+                alt=""
+                src="/assets/08ffd.svg"
+                className="size-5 shrink-0"
+                width={20}
+                height={20}
+              />
+              <span className="text-[14px] font-semibold leading-[20px] text-[#14171c]">
+                Search &amp; Filter
+              </span>
+            </div>
+          </div>
+
+          {/* Hero CTAs */}
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:gap-4">
             <a
               href={FIGMA_PROTOTYPE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-5 text-[14px] font-medium leading-5 text-white transition-[background-color,transform] duration-150 ease-[var(--ease-enter)] hover:bg-[var(--brand-primary-hover)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+              className="inline-flex h-12 w-full sm:w-[236px] items-center justify-center rounded-lg bg-[#1d4ed8] px-4 text-[14px] font-bold leading-[20px] text-white transition-colors hover:bg-[#1e40af]"
             >
-              Quick Interactive
+              Try Interactive Prototype
             </a>
             <a
               href="#screens"
-              className="inline-flex h-11 items-center justify-center rounded-[6px] border border-[var(--border-control)] bg-[var(--surface-card)] px-5 text-[14px] font-medium leading-5 text-[var(--ink-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-enter)] hover:bg-[var(--surface-raised)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+              className="inline-flex h-12 w-full sm:w-[200px] items-center justify-center rounded-lg border border-[#cbd5e1] bg-white px-4 text-[14px] font-bold leading-[20px] text-[#14171c] transition-colors hover:bg-[#f8fafc]"
             >
-              Inspect app screens
+              Explore App Screens
             </a>
           </div>
         </div>
 
-        {/* Right: The Moment — Interactive OCR Lens with Optical Viewfinder Lock & Scan Beam */}
-        <div className="lg:col-span-7">
-          <div className="viewfinder-frame border border-[var(--border-hairline)] bg-[var(--surface-page)] p-4 sm:p-6 lg:p-8">
-            {/* Re-keyed only on pointer tab switches so brackets pulse inward 4px once to lock focus */}
-            <div
-              key={`vf-${scanTick}`}
-              className={scanTick > 0 ? "viewfinder-locking" : undefined}
-            >
-              <ViewfinderBrackets />
-            </div>
+        {/* Hero Visual Stage */}
+        <div
+          className="relative flex w-full flex-1 items-center justify-center gap-3.5 overflow-hidden rounded-3xl border border-[#bfdbfe] px-4 py-6 shadow-[0px_12px_32px_0px_rgba(29,78,216,0.08)] sm:gap-6 lg:px-8 lg:py-8"
+          style={{
+            backgroundImage:
+              "linear-gradient(138.52deg, rgb(238, 244, 255) 0%, rgb(226, 236, 255) 55%, rgb(219, 234, 254) 100%)",
+          }}
+        >
+          <div className="pointer-events-none absolute -left-[71px] -top-[61px] size-[320px]">
+            <img alt="" className="block size-full" src="/assets/8c852.svg" />
+          </div>
+          <div className="pointer-events-none absolute bottom-[-80px] right-[-40px] size-[280px]">
+            <img alt="" className="block size-full" src="/assets/f48ca.svg" />
+          </div>
 
-            {/* Live query selector tablist — anchor-positioned sliding underline flush on hairline */}
-            <div className="flex flex-col gap-2 border-b border-[var(--border-hairline)] sm:flex-row sm:items-end sm:justify-between">
-              <span className="pb-2.5 font-mono text-[12px] font-normal leading-4 text-[var(--ink-muted)]">
-                Inspect OCR index
-              </span>
-
-              <div
-                role="tablist"
-                aria-label="Inspect recognized lecture notes"
-                data-input={inputMode}
-                className="lens-tablist -mb-px flex flex-nowrap items-center gap-1"
-              >
-                {LENS_SAMPLES.map((sample, idx) => {
-                  const selected = idx === activeIndex;
-                  return (
-                    <button
-                      key={sample.id}
-                      ref={(el) => {
-                        tabRefs.current[idx] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      id={`${baseId}-tab-${sample.id}`}
-                      aria-selected={selected}
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => handleSelectPointer(idx)}
-                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`lens-tab shrink-0 cursor-pointer px-3 py-2.5 font-mono text-[13px] font-normal leading-4 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
-                        selected
-                          ? "text-[var(--brand-primary)]"
-                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                      }`}
-                    >
-                      {sample.query}
-                    </button>
-                  );
-                })}
+          {/* Phone 1: Home Library (Updated Date-Grouped Photo Grid + Inline Date Filter + FAB) */}
+          <div className="relative z-10 flex w-[47%] max-w-[160px] shrink-0 flex-col items-center gap-2 sm:w-[216px] sm:max-w-none lg:w-[248px]">
+            <div className="w-full rounded-[20px] bg-[#0e1014] p-1.5 shadow-[0px_18px_38px_rgba(15,23,42,0.22)] sm:rounded-[26px] sm:p-2">
+              <div className="overflow-hidden rounded-[15px] bg-white sm:rounded-[20px]">
+                <img
+                  alt="Home Library screen showing date-grouped photo grid, unified search and date filter bar, OCR status badges, and floating + Document button"
+                  src="/assets/screens/home-library.png"
+                  width={430}
+                  height={820}
+                  fetchPriority="high"
+                  className="block aspect-[430/820] h-auto w-full object-cover"
+                />
               </div>
             </div>
+            <span className="rounded-full border border-[#bfdbfe] bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#1e3a8a] backdrop-blur-xs sm:px-2.5 sm:text-[11px]">
+              Photo Grid Library
+            </span>
+          </div>
 
-            {/* Stacked tab panels in one grid cell so hidden="until-found" leaves zero layout gaps */}
-            <div className="grid pt-6">
-              {LENS_SAMPLES.map((sample, idx) => {
-                const isSelected = idx === activeIndex;
-                const isCopied = copiedId === sample.id;
-                const shouldAnimatePanel =
-                  isSelected && scanTick > 0 && inputMode === "pointer";
-
-                return (
-                  <div
-                    key={sample.id}
-                    ref={(el) => {
-                      panelRefs.current[idx] = el;
-                    }}
-                    role="tabpanel"
-                    aria-labelledby={`${baseId}-tab-${sample.id}`}
-                    hidden={
-                      isSelected
-                        ? undefined
-                        : ("until-found" as unknown as boolean)
-                    }
-                    className="col-start-1 row-start-1"
-                  >
-                    <div
-                      className={`grid grid-cols-1 items-center gap-6 sm:grid-cols-12 ${
-                        shouldAnimatePanel ? "panel-reveal" : ""
-                      }`}
-                    >
-                      {/* Authentic Phone Screen with single-pass optical scan beam on switch */}
-                      <div className="mx-auto w-full max-w-[232px] sm:col-span-6 sm:max-w-[248px]">
-                        <PhoneFrame
-                          src={sample.image}
-                          alt={sample.alt}
-                          fetchPriority={idx === 0 ? "high" : "low"}
-                          loading={idx === 0 ? undefined : "lazy"}
-                          overlay={
-                            shouldAnimatePanel ? (
-                              <span
-                                key={`beam-${scanTick}`}
-                                aria-hidden="true"
-                                className="ocr-scan-beam ocr-scan-beam-active"
-                              />
-                            ) : null
-                          }
-                        />
-                      </div>
-
-                      {/* Real OCR Readout & Metadata */}
-                      <div className="flex flex-col gap-5 sm:col-span-6">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[12px] font-normal leading-4 text-[var(--ink-muted)]">
-                            {sample.screenName}
-                          </span>
-                          <p className="text-[18px] font-medium leading-6 text-[var(--ink-primary)]">
-                            {sample.subject}
-                          </p>
-                          <div className="flex items-center gap-3 pt-1 font-mono text-[12px] tabular-nums text-[var(--ink-muted)]">
-                            <span>{sample.date}</span>
-                            <span className="inline-flex items-center gap-1.5 text-[var(--status-ready)]">
-                              <svg
-                                aria-hidden="true"
-                                viewBox="0 0 16 16"
-                                width={14}
-                                height={14}
-                                fill="none"
-                                className="shrink-0"
-                              >
-                                <path
-                                  d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                                  stroke="currentColor"
-                                  strokeWidth="1.5"
-                                  strokeLinecap="square"
-                                />
-                              </svg>
-                              {sample.ocrStatus}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Extracted OCR Output Box */}
-                        <div className="border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
-                          <div className="flex items-center justify-between gap-2 pb-3">
-                            <span className="text-[12px] font-medium leading-4 text-[var(--ink-secondary)]">
-                              Recognized text
-                            </span>
-
-                            {/* Simultaneous dual-layer icon & label cross-fade swap */}
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(sample)}
-                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2 py-1 font-mono text-[12px] font-medium leading-4 transition-[background-color,color,transform] duration-150 ease-[var(--ease-enter)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] ${
-                                isCopied
-                                  ? "bg-[var(--status-ready-bg)] text-[var(--status-ready)]"
-                                  : "text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)]"
-                              }`}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="inline-grid size-3.5 place-items-center"
-                              >
-                                <svg
-                                  viewBox="0 0 16 16"
-                                  width={13}
-                                  height={13}
-                                  fill="none"
-                                  data-active={!isCopied}
-                                  className="swap-layer swap-icon"
-                                >
-                                  <rect
-                                    x="5.5"
-                                    y="5.5"
-                                    width="8"
-                                    height="8"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                  />
-                                  <path
-                                    d="M3 10.5V3H10.5"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                  />
-                                </svg>
-                                <svg
-                                  viewBox="0 0 16 16"
-                                  width={13}
-                                  height={13}
-                                  fill="none"
-                                  data-active={isCopied}
-                                  className="swap-layer swap-icon"
-                                >
-                                  <path
-                                    d="M3 8.5L6.25 11.75L13 4.5"
-                                    stroke="currentColor"
-                                    strokeWidth="1.75"
-                                    strokeLinecap="square"
-                                  />
-                                </svg>
-                              </span>
-
-                              <span className="inline-grid">
-                                <span
-                                  aria-hidden={isCopied}
-                                  data-active={!isCopied}
-                                  className="swap-layer swap-text justify-start"
-                                >
-                                  Copy text
-                                </span>
-                                <span
-                                  aria-hidden={!isCopied}
-                                  data-active={isCopied}
-                                  className="swap-layer swap-text justify-start"
-                                >
-                                  Copied
-                                </span>
-                              </span>
-                            </button>
-                          </div>
-
-                          <div className="flex flex-wrap gap-2 font-mono text-[13px] leading-5">
-                            {sample.tokens.map((token) => {
-                              const isMatch = token === sample.highlightedToken;
-                              return (
-                                <span
-                                  key={token}
-                                  className={`rounded-[4px] px-2 py-0.5 ${
-                                    isMatch
-                                      ? "bg-[var(--brand-subtle)] text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/30"
-                                      : "bg-[var(--surface-raised)] text-[var(--ink-primary)]"
-                                  }`}
-                                >
-                                  {token}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <p className="text-[14px] font-normal leading-[22px] text-[var(--ink-secondary)]">
-                          {sample.note}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+          {/* Phone 2: Document Preview (Zoom, Edit details & Recognized OCR Text) */}
+          <div className="relative z-10 flex w-[47%] max-w-[160px] shrink-0 flex-col items-center gap-2 sm:w-[216px] sm:max-w-none lg:w-[248px]">
+            <div className="w-full rounded-[20px] bg-[#0e1014] p-1.5 shadow-[0px_18px_38px_rgba(15,23,42,0.22)] sm:rounded-[26px] sm:p-2">
+              <div className="overflow-hidden rounded-[15px] bg-white sm:rounded-[20px]">
+                <img
+                  alt="Document Preview screen showing lecture whiteboard photo, Zoom and Edit details actions, and recognized OCR text with Copy Text"
+                  src="/assets/screens/document-preview.png"
+                  width={430}
+                  height={820}
+                  className="block aspect-[430/820] h-auto w-full object-cover"
+                />
+              </div>
             </div>
-
-            <span className="sr-only" aria-live="polite">
-              {copiedId ? "Recognized text copied to clipboard" : ""}
+            <span className="rounded-full border border-[#bfdbfe] bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#1e3a8a] backdrop-blur-xs sm:px-2.5 sm:text-[11px]">
+              OCR Document Preview
             </span>
           </div>
         </div>
