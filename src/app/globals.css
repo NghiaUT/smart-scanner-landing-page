@@ -1,85 +1,581 @@
 @import "tailwindcss";
 
 :root {
-  --bako-color-brand-primary: #1d4ed8;
-  --bako-color-brand-subtle: #eff6ff;
-  --bako-color-surface-default: #ffffff;
-  --bako-color-surface-subtle: #f1f5f9;
-  --bako-color-surface-tint: #f8fafc;
-  --bako-color-text-primary: #14171c;
-  --bako-color-text-secondary: #5c636e;
-  --bako-color-text-tertiary: #737b87;
-  --bako-color-text-onprimary: #ffffff;
-  --bako-color-border-default: #cbd5e1;
-  --bako-color-border-subtle: #e2e8f0;
-  --bako-space-2: 2px;
-  --bako-space-4: 4px;
-  --bako-space-8: 8px;
-  --bako-space-12: 12px;
-  --bako-space-16: 16px;
-  --bako-radius-8: 8px;
-  --bako-radius-12: 12px;
+  color-scheme: light;
+
+  /* Authentic brand accent (BaKoTuDu / Tokens) */
+  --brand-primary: #1d4ed8;
+  --brand-primary-hover: #1e40af;
+  --brand-subtle: #edf3ff;
+  --brand-ink: #1e3a8a;
+
+  /* Unified cool-slate neutral ramp (whiteboard paper + slate ink) */
+  --surface-page: #f7f9fc;
+  --surface-card: #ffffff;
+  --surface-raised: #edf1f6;
+  --ink-primary: #14181f;
+  --ink-secondary: #4a5362;
+  --ink-muted: #5d6777;
+  --border-hairline: rgba(20, 24, 31, 0.1);
+  --border-control: #94a3b8;
+
+  /* Dark slate surface ramp (UI Showcase inspection desk) */
+  --dark-page: #11151c;
+  --dark-surface: #181d26;
+  --dark-raised: #222936;
+  --dark-ink-primary: #edf2fa;
+  --dark-ink-secondary: #a8b3c5;
+  --dark-ink-muted: #8b98ae;
+  --dark-hairline: rgba(237, 242, 250, 0.12);
+  --dark-accent: #60a5fa;
+
+  /* Palette-fitted OCR status color (H ~155, >= 5.2:1 on white) */
+  --status-ready: #157a4c;
+  --status-ready-bg: #ebf7f1;
+
+  /* Named motion tokens (custom names avoid overriding Tailwind v4 @theme --ease-*) */
+  --ease-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-swap: cubic-bezier(0.25, 0.1, 0, 1);
+  --dur-press: 140ms;
+  --dur-tab: 220ms;
+  --dur-panel: 220ms;
+  --dur-swap: 280ms;
+  --dur-scan: 340ms;
+  --dur-digit: 320ms;
+  --dur-line: 460ms;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
-  background: var(--bako-color-surface-default);
-  color: var(--bako-color-text-primary);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04";
 }
 
-@keyframes ui-showcase-marquee {
+/* ==========================================================================
+   Signature optical viewfinder corner brackets + single-shot focus lock
+   ========================================================================== */
+.viewfinder-frame {
+  position: relative;
+}
+
+.viewfinder-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: var(--vf-color, var(--brand-primary));
+  border-style: solid;
+}
+
+.viewfinder-corner-tl {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+  --vf-dx: 4px;
+  --vf-dy: 4px;
+}
+
+.viewfinder-corner-tr {
+  top: -1px;
+  right: -1px;
+  border-width: 1.5px 1.5px 0 0;
+  --vf-dx: -4px;
+  --vf-dy: 4px;
+}
+
+.viewfinder-corner-bl {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 1.5px 1.5px;
+  --vf-dx: 4px;
+  --vf-dy: -4px;
+}
+
+.viewfinder-corner-br {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+  --vf-dx: -4px;
+  --vf-dy: -4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewfinder-locking .viewfinder-corner {
+    animation: viewfinder-focus-lock var(--dur-tab) var(--ease-enter);
+  }
+}
+
+@keyframes viewfinder-focus-lock {
   0% {
     transform: translate3d(0, 0, 0);
   }
+  38% {
+    transform: translate3d(var(--vf-dx), var(--vf-dy), 0);
+  }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.ui-showcase-track {
+/* Single-pass optical OCR scan beam inside Hero phone viewport */
+.ocr-scan-beam {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(29, 78, 216, 0.14) 82%,
+    rgba(29, 78, 216, 0.72) 100%
+  );
+  border-bottom: 1.5px solid var(--brand-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ocr-scan-beam-active {
+    animation: ocr-scan-sweep var(--dur-scan) var(--ease-enter) forwards;
+  }
+}
+
+@keyframes ocr-scan-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 1450%, 0);
+  }
+}
+
+/* Calm panel reveal on pointer-initiated tab change (instant on keyboard) */
+@media (prefers-reduced-motion: no-preference) {
+  .panel-reveal {
+    animation: panel-settle var(--dur-panel) var(--ease-enter);
+  }
+}
+
+@keyframes panel-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Simultaneous icon & label cross-fade swap (Copy <-> Check) */
+.swap-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.swap-icon {
+  transform: scale(0.3);
+  opacity: 0;
+  filter: blur(3px);
+}
+
+.swap-icon[data-active="true"] {
+  transform: scale(1);
+  opacity: 1;
+  filter: blur(0px);
+}
+
+.swap-text {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+.swap-text[data-active="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swap-icon {
+    transition:
+      opacity var(--dur-swap) var(--ease-swap),
+      transform var(--dur-swap) var(--ease-swap),
+      filter var(--dur-swap) var(--ease-swap);
+  }
+
+  .swap-text {
+    transition:
+      opacity 160ms var(--ease-enter),
+      transform 160ms var(--ease-enter);
+  }
+}
+
+/* ==========================================================================
+   Anchor-Positioned Sliding Tab Indicators (Hero Lens & Dark Screen Desk)
+   Uses border (not box-shadow/background) for WCAG 1.4.1 & Forced Colors Mode
+   ========================================================================== */
+
+/* Hero OCR Lens horizontal tablist */
+.lens-tablist {
+  position: relative;
+}
+
+.lens-tab {
+  position: relative;
+}
+
+.lens-tab[aria-selected="true"] {
+  anchor-name: --lens-active;
+}
+
+/* Use ::after (not ::before) so child tab anchors precede the pseudo-element in tree order */
+.lens-tablist::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  position-anchor: --lens-active;
+  inset-block-end: 0;
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  border-block-end: 2px solid var(--brand-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lens-tablist:not([data-input="keyboard"])::after {
+    transition: inset var(--dur-tab) var(--ease-move);
+  }
+}
+
+@supports not (position-anchor: --lens-active) {
+  .lens-tablist::after {
+    content: none;
+  }
+
+  .lens-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    border-block-end: 2px solid var(--brand-primary);
+  }
+}
+
+/* Dark Screen Desk tablist (horizontal underline on mobile, vertical left rule on desktop) */
+.desk-tablist {
+  position: relative;
+}
+
+.desk-tab {
+  position: relative;
+}
+
+.desk-tab[aria-selected="true"] {
+  anchor-name: --desk-active;
+}
+
+.desk-tablist::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  position-anchor: --desk-active;
+  inset-block-end: 0;
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+  border-block-end: 2px solid var(--dark-accent);
+}
+
+@media (min-width: 1024px) {
+  .desk-tablist::after {
+    inset-block-start: anchor(self-start);
+    inset-block-end: anchor(self-end);
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    border-block-end: 0;
+    border-inline-start: 2px solid var(--dark-accent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk-tablist:not([data-input="keyboard"])::after {
+    transition: inset var(--dur-tab) var(--ease-move);
+  }
+}
+
+@supports not (position-anchor: --desk-active) {
+  .desk-tablist::after {
+    content: none;
+  }
+
+  .desk-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    border-block-end: 2px solid var(--dark-accent);
+  }
+
+  @media (min-width: 1024px) {
+    .desk-tab[aria-selected="true"]::after {
+      inset: 0 auto 0 0;
+      border-block-end: 0;
+      border-inline-start: 2px solid var(--dark-accent);
+    }
+  }
+}
+
+/* ==========================================================================
+   Stacked hidden="until-found" tabpanel hit-testing & layering isolation
+   ========================================================================== */
+[role="tabpanel"][hidden="until-found"] {
+  pointer-events: none;
+  z-index: 0;
+}
+
+[role="tabpanel"]:not([hidden]) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   Rolling tabular digit counter (Dark Screen Desk 01 / 08)
+   ========================================================================== */
+.digit-counter {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  line-height: 20px;
+}
+
+.digit-window {
+  display: inline-block;
+  height: 20px;
+  width: 1ch;
+  overflow: hidden;
+}
+
+.digit-reel {
   display: flex;
-  width: max-content;
+  flex-direction: column;
   will-change: transform;
-  animation: ui-showcase-marquee 28s linear infinite;
 }
 
-.ui-showcase-track:hover,
-.ui-showcase-track:focus-within {
-  animation-play-state: paused;
+.digit-cell {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  line-height: 20px;
 }
 
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes problem-zoom-out-in {
-      entry 0% {
-        transform: translate3d(-24px, 28px, 0) scale(1.26);
-        opacity: 0.25;
-        filter: blur(6px);
-        animation-timing-function: ease-in-out;
-      }
-      entry 100%,
-      exit 0% {
-        transform: translate3d(0, 0, 0) scale(1);
-        opacity: 1;
-        filter: blur(0px);
-        animation-timing-function: ease-in-out;
-      }
-      exit 100% {
-        transform: translate3d(24px, -28px, 0) scale(1.26);
-        opacity: 0.25;
-        filter: blur(6px);
-      }
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .digit-reel {
+    transition: transform var(--dur-digit) var(--ease-move);
+  }
+}
 
-    .problem-scroll-card {
-      transform-origin: center center;
-      will-change: transform, opacity, filter;
-      animation: problem-zoom-out-in auto ease-in-out both;
-      animation-timeline: view(block);
-    }
+/* ==========================================================================
+   Navbar Scrollspy (scroll-target-group + :is(:target-current, .target-current))
+   ========================================================================== */
+.primary-nav {
+  scroll-target-group: auto;
+}
+
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -21px;
+  border-block-end: 2px solid transparent;
+  transform: scaleX(0);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-link::after {
+    transition:
+      transform 180ms var(--ease-enter),
+      border-color 180ms ease;
+  }
+}
+
+.primary-nav a:is(:target-current, .target-current) {
+  color: var(--ink-primary);
+}
+
+.primary-nav a:is(:target-current, .target-current)::after {
+  border-block-end-color: var(--brand-primary);
+  transform: scaleX(1);
+}
+
+/* ==========================================================================
+   How It Works one-shot connected timeline reveal
+   ========================================================================== */
+.timeline-fill {
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.timeline-step {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .timeline-pending .timeline-fill {
+    transform: scaleX(0);
+  }
+
+  .timeline-revealed .timeline-fill {
+    transform: scaleX(1);
+    transition: transform var(--dur-line) var(--ease-move);
+  }
+
+  .timeline-pending .timeline-step {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  .timeline-revealed .timeline-step {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 320ms var(--ease-enter),
+      transform 320ms var(--ease-enter);
+    transition-delay: calc(var(--step-index, 0) * 45ms);
+  }
+}
+
+/* ==========================================================================
+   Spinner for live OCR specimen simulation (keeps running even in reduced motion)
+   ========================================================================== */
+.ocr-spinner {
+  animation: ocr-spin 700ms linear infinite;
+}
+
+@keyframes ocr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Scroll-driven edge fades for horizontally scrollable mobile tablist
+   ========================================================================== */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.tab-scroller {
+  --fade-size: 2.25rem;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--fade-size);
+  mask-image:
+    linear-gradient(black, black),
+    linear-gradient(to right, black, transparent),
+    linear-gradient(to right, transparent, black);
+  mask-position:
+    0 0,
+    0 0,
+    100% 0;
+  mask-size:
+    100% 100%,
+    var(--fade-start) 100%,
+    var(--fade-end) 100%;
+  mask-repeat: no-repeat;
+  mask-composite: subtract;
+}
+
+.tab-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .tab-scroller {
+    animation:
+      tab-fade-start linear both,
+      tab-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+}
+
+@supports not (animation-timeline: scroll(self inline)) {
+  .tab-scroller {
+    transition:
+      --fade-start 180ms ease-out,
+      --fade-end 180ms ease-out;
+  }
+
+  .tab-scroller.more-start {
+    --fade-start: var(--fade-size);
+  }
+
+  .tab-scroller.more-end {
+    --fade-end: var(--fade-size);
+  }
+}
+
+@keyframes tab-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes tab-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+/* ==========================================================================
+   Forced Colors Mode support
+   ========================================================================== */
+@media (forced-colors: active) {
+  .viewfinder-corner,
+  .lens-tablist::after,
+  .desk-tablist::after,
+  .lens-tab[aria-selected="true"]::after,
+  .desk-tab[aria-selected="true"]::after {
+    border-color: Highlight;
+  }
+
+  .primary-nav a:is(:target-current, .target-current)::after {
+    border-color: Highlight;
+  }
+
+  .color-swatch-literal {
+    forced-color-adjust: none;
   }
 }

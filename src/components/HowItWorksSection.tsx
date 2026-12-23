@@ -1,94 +1,161 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { PhoneFrame } from "./ViewfinderFrame";
 
 const STEPS = [
   {
-    step: "01",
-    title: "Capture or Multi-Select",
+    number: "01",
+    title: "Capture or multi-select",
     description:
-      "Snap a single board in Camera Capture or multi-select existing lecture photos from Gallery with tap-to-deselect.",
-    image: "/assets/screens/s02-gallery.png",
-    alt: "S02 Gallery ordered multi-select screen with 3 selected lecture photos",
+      "Snap one board live in class or pick a set of lecture shots from your gallery in order.",
+    image: "/assets/screens/gallery.png",
+    alt: "Gallery multi-select screen with three lecture board photos selected in order",
   },
   {
-    step: "02",
-    title: "Review & Parallel OCR",
+    number: "02",
+    title: "Crop while OCR begins",
     description:
-      "Crop or rotate single photos while OCR begins reading text immediately in the background right after capture or import.",
-    image: "/assets/screens/s04-review.png",
-    alt: "S04 Review screen with Crop, Rotate, and Change photo controls",
+      "Trim classroom edges or rotate the shot while text recognition already runs in parallel.",
+    image: "/assets/screens/review.png",
+    alt: "Review screen with Crop, Rotate, and Change photo controls",
   },
   {
-    step: "03",
-    title: "Name, Tag & Save",
+    number: "03",
+    title: "Name, tag, and save",
     description:
-      "Use a suggested title or shared batch name, pick or create a Subject, and save right away without waiting for OCR.",
-    image: "/assets/screens/s05-save-document.png",
-    alt: "S05 Save Document screen showing parallel Reading text from photo status",
+      "Accept a suggested title, file under a subject, and save immediately without waiting.",
+    image: "/assets/screens/save-document.png",
+    alt: "Save Document screen with subject dropdown and background OCR progress notice",
   },
   {
-    step: "04",
-    title: "Filter, Search & Copy",
+    number: "04",
+    title: "Filter and copy text",
     description:
-      "Browse the date-grouped Photo Grid, filter by Subject or Date Range, and copy recognized lecture text in one tap.",
-    image: "/assets/screens/s01-home-library.png",
-    alt: "S01 Home Library date-grouped photo grid with inline Search and Date filter",
+      "Open any board from the date grid or search bar and copy recognized text in one tap.",
+    image: "/assets/screens/home-library.png",
+    alt: "Home Library screen with date-grouped lecture photos and inline date filter",
   },
 ];
 
 export function HowItWorksSection() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<"idle" | "pending" | "revealed">("idle");
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
+    // Only arm one-shot reveal when section starts below the fold so visible content never flashes
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.9) {
+      return;
+    }
+
+    let rafId = 0;
+    const armTimer = window.setTimeout(() => {
+      setPhase("pending");
+    }, 0);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          window.clearTimeout(armTimer);
+          rafId = requestAnimationFrame(() => setPhase("revealed"));
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.18 }
+    );
+
+    observer.observe(el);
+    return () => {
+      window.clearTimeout(armTimer);
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, []);
+
+  const phaseClass =
+    phase === "pending"
+      ? "timeline-pending"
+      : phase === "revealed"
+        ? "timeline-revealed"
+        : "";
+
   return (
     <section
       id="how-it-works"
-      className="w-full bg-gradient-to-b from-white via-[#f5f8ff] via-15% to-white px-4 py-14 md:px-10 lg:px-[120px] lg:py-[96px]"
+      tabIndex={-1}
+      className="w-full border-t border-[var(--border-hairline)] bg-[var(--surface-page)] py-16 outline-none lg:py-24"
     >
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-10">
-        <div className="flex flex-col items-start gap-3 lg:items-center lg:text-center">
-          <div className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.12em] text-[#1d4ed8] uppercase">
-            <span className="h-[2px] w-4 bg-[#1d4ed8]" />
-            <span>How It Works</span>
-          </div>
-          <h2 className="text-[28px] font-bold leading-[36px] text-[#0f172a] lg:text-[36px] lg:leading-[44px]">
-            From classroom board to exam-ready notes in four steps
+      <div
+        ref={containerRef}
+        className={`mx-auto flex max-w-[1280px] flex-col gap-12 px-4 md:px-8 lg:px-12 ${phaseClass}`}
+      >
+        <div className="flex max-w-[40rem] flex-col gap-3">
+          <h2 className="text-[28px] font-medium leading-[34px] tracking-[-0.015em] text-[var(--ink-primary)] lg:text-[32px] lg:leading-[38px]">
+            From classroom photo to indexed note in four steps
           </h2>
+          <p className="text-[16px] font-normal leading-[24px] text-[var(--ink-secondary)]">
+            No account setup or manual OCR wait screens between taking a photo
+            and saving it.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {STEPS.map((item) => (
-            <div
-              key={item.step}
-              className="flex flex-col gap-3 rounded-2xl border border-[#dce6f7] bg-white p-4 shadow-[0px_8px_24px_0px_rgba(15,23,42,0.05)] sm:gap-4 sm:p-5"
-            >
-              <span className="text-[12px] font-bold tracking-[0.08em] text-[#1d4ed8] uppercase">
-                Step {item.step}
-              </span>
-              <div
-                className="flex h-[210px] items-start justify-center overflow-hidden rounded-xl border border-[#dbeafe] px-4 pt-3 sm:h-[236px]"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(155deg, rgb(239, 246, 255) 0%, rgb(224, 234, 255) 100%)",
-                }}
+        {/* Continuous horizontal connector line on desktop (Law of uniform connectedness) */}
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="hidden lg:block lg:h-px lg:w-full lg:bg-[var(--border-hairline)]"
+          >
+            <div className="timeline-fill h-full w-full bg-[var(--brand-primary)]" />
+          </div>
+
+          <ol className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            {STEPS.map((item, idx) => (
+              <li
+                key={item.number}
+                style={{ "--step-index": idx } as React.CSSProperties}
+                className="timeline-step relative flex flex-col gap-4 border-t border-[var(--border-hairline)] pt-5 lg:border-t-0 lg:pt-6"
               >
-                <div className="w-[152px] rounded-t-[16px] bg-[#0e1014] p-1.5 pb-0 shadow-md sm:w-[168px]">
-                  <div className="overflow-hidden rounded-t-[11px] bg-white">
-                    <img
-                      alt={item.alt}
-                      src={item.image}
-                      width={430}
-                      height={820}
-                      loading="lazy"
-                      className="block h-auto w-full object-cover object-top"
-                    />
-                  </div>
+                {/* Node dot anchoring each step directly onto the continuous timeline rail */}
+                <span
+                  aria-hidden="true"
+                  className="hidden lg:absolute lg:-top-[4px] lg:left-0 lg:block lg:size-[7px] lg:rounded-full lg:bg-[var(--brand-primary)]"
+                />
+
+                <span className="font-mono text-[13px] font-medium leading-4 tabular-nums text-[var(--brand-primary)]">
+                  {item.number}
+                </span>
+
+                {/* Single recessed mat with top-cropped authentic screen */}
+                <div className="flex h-[216px] items-start justify-center overflow-hidden rounded-[8px] bg-[var(--surface-raised)] px-6 pt-4">
+                  <PhoneFrame
+                    src={item.image}
+                    alt={item.alt}
+                    loading="lazy"
+                    croppedTop
+                    className="w-[168px]"
+                  />
                 </div>
-              </div>
-              <h3 className="text-[16px] font-bold leading-[22px] text-[#0f172a] sm:text-[18px] sm:leading-[26px]">
-                {item.title}
-              </h3>
-              <p className="text-[13px] font-normal leading-[20px] text-[#475569] sm:text-[14px] sm:leading-[22px]">
-                {item.description}
-              </p>
-            </div>
-          ))}
+
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-[16px] font-medium leading-6 text-[var(--ink-primary)]">
+                    {item.title}
+                  </h3>
+                  <p className="text-[14px] font-normal leading-[22px] text-[var(--ink-secondary)]">
+                    {item.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>

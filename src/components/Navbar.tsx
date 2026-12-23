@@ -1,25 +1,22 @@
-import React from "react";
-import { FIGMA_PROTOTYPE_URL } from "@/lib/links";
+"use client";
 
-export function BrandLogoMark({ compact = false }: { compact?: boolean }) {
+import React, { useEffect, useRef } from "react";
+import { PROTOTYPE_RELEASE_URL } from "@/lib/links";
+
+export function BrandLogoMark() {
   return (
-    <a href="#" className="flex items-center gap-2 sm:gap-3 shrink-0">
-      <div className="relative shrink-0 size-7 sm:size-8">
-        <img
-          alt="Smart Study Scanner logo"
-          className="block size-full"
-          src="/assets/28af5.svg"
-          width={32}
-          height={32}
-        />
-      </div>
-      <span
-        className={`font-bold text-[#1d4ed8] whitespace-nowrap ${
-          compact
-            ? "text-[16px] leading-[22px] sm:text-[17px] sm:leading-[24px]"
-            : "text-[16px] leading-[22px] sm:text-[20px] sm:leading-[28px]"
-        }`}
-      >
+    <a
+      href="#"
+      className="inline-flex shrink-0 items-center gap-2 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
+    >
+      <img
+        alt=""
+        src="/app-logo.png"
+        width={36}
+        height={36}
+        className="block size-9 shrink-0 object-contain"
+      />
+      <span className="whitespace-nowrap text-[16px] font-medium leading-none tracking-[-0.01em] text-[var(--ink-primary)]">
         Smart Study Scanner
       </span>
     </a>
@@ -27,28 +24,84 @@ export function BrandLogoMark({ compact = false }: { compact?: boolean }) {
 }
 
 const NAV_LINKS = [
-  { label: "Problem", href: "#problem" },
-  { label: "Features", href: "#features" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Screens", href: "#screens" },
-  { label: "Design", href: "#design" },
+  { label: "Problem", href: "#problem", id: "problem" },
+  { label: "Workflows", href: "#features", id: "features" },
+  { label: "How it works", href: "#how-it-works", id: "how-it-works" },
+  { label: "Screens", href: "#screens", id: "screens" },
+  { label: "Design", href: "#design", id: "design" },
 ];
 
 export function Navbar() {
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>("a"));
+    const supportsNativeScrollspy =
+      typeof CSS !== "undefined" && CSS.supports("scroll-target-group: auto");
+
+    if (supportsNativeScrollspy) {
+      const syncAriaCurrent = () => {
+        const currentLink = nav.querySelector("a:target-current");
+        links.forEach((link) => {
+          if (link === currentLink) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+      };
+
+      syncAriaCurrent();
+      document.addEventListener("scrollend", syncAriaCurrent);
+      window.addEventListener("hashchange", syncAriaCurrent);
+      return () => {
+        document.removeEventListener("scrollend", syncAriaCurrent);
+        window.removeEventListener("hashchange", syncAriaCurrent);
+      };
+    }
+
+    // IntersectionObserver fallback for browsers without CSS scroll-target-group
+    const sections = NAV_LINKS.map((item) =>
+      document.getElementById(item.id)
+    ).filter((el): el is HTMLElement => el !== null);
+
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const activeHref = `#${entry.target.id}`;
+          links.forEach((link) => {
+            const isActive = link.getAttribute("href") === activeHref;
+            link.classList.toggle("target-current", isActive);
+            if (isActive) link.setAttribute("aria-current", "true");
+            else link.removeAttribute("aria-current");
+          });
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-[#e2e8f0]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 md:px-10 lg:px-[120px] lg:py-4">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[var(--surface-card)]">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 md:px-8 lg:px-12">
         <BrandLogoMark />
 
         <nav
+          ref={navRef}
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-8 text-[14px] font-medium leading-[22px] text-[#475569]"
+          className="primary-nav hidden items-center gap-8 lg:flex"
         >
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap transition-colors hover:text-[#1d4ed8]"
+              className="nav-link rounded-[4px] whitespace-nowrap text-[14px] font-normal leading-5 text-[var(--ink-secondary)] transition-colors duration-150 hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
             >
               {link.label}
             </a>
@@ -56,12 +109,12 @@ export function Navbar() {
         </nav>
 
         <a
-          href={FIGMA_PROTOTYPE_URL}
+          href={PROTOTYPE_RELEASE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-9 lg:h-11 items-center justify-center rounded-lg bg-[#1d4ed8] px-3 text-[13px] sm:px-4 sm:text-[14px] font-bold leading-[20px] text-white whitespace-nowrap transition-colors hover:bg-[#1e40af]"
+          className="inline-flex h-9 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-[14px] font-medium leading-5 text-white whitespace-nowrap transition-[background-color,transform] duration-150 ease-[var(--ease-enter)] hover:bg-[var(--brand-primary-hover)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
         >
-          Try Prototype
+          Try prototype
         </a>
       </div>
     </header>
