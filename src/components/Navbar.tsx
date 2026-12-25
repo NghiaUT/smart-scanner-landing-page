@@ -61,7 +61,7 @@ export function Navbar() {
           rel="noopener noreferrer"
           className="inline-flex h-9 lg:h-11 items-center justify-center rounded-lg bg-[#1d4ed8] px-3 text-[13px] sm:px-4 sm:text-[14px] font-bold leading-[20px] text-white whitespace-nowrap transition-colors hover:bg-[#1e40af]"
         >
-          Try Prototype
+          Download APK
         </a>
       </div>
     </header>
